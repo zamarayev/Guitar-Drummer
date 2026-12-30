@@ -16,14 +16,17 @@
 const $=id=>document.getElementById(id);
 let audio=null,stream=null,source=null,analyser=null,timeData=null,freqData=null,previousSpectrum=null;
 let active=false,raf=0,scheduler=null,wakeLock=null,noiseFloor=.006,fluxFloor=.0008,lastOnset=0;
-let onsets=[],bpm=0,bpmConfidence=0,beatPeriod=0,nextBeat=0,step=0,grooveStarted=false;
+let onsets=[],bpm=0,bpmConfidence=0,beatPeriod=0,nextBeat=0,step=0,grooveStarted=false,lastGuitarOnset=0,ownDrumWindows=[];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function setStatus(message,on=false){$('status').textContent=message;$('dot').classList.toggle('on',on);$('start').disabled=on;$('stop').disabled=!on}
 async function releaseWakeLock(){if(wakeLock){const w=wakeLock;wakeLock=null;try{await w.release()}catch{}}}
 async function keepScreenOn(){if(!active||document.hidden||!('wakeLock'in navigator)||wakeLock)return;try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}catch{}}
-function stop(){active=false;if(raf)cancelAnimationFrame(raf);raf=0;if(scheduler){clearInterval(scheduler);scheduler=null}releaseWakeLock();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(source){try{source.disconnect()}catch{}source=null}if(analyser){try{analyser.disconnect()}catch{}analyser=null}if(audio){const a=audio;audio=null;a.close().catch(()=>{})}timeData=freqData=previousSpectrum=null;onsets=[];lastOnset=0;bpm=0;bpmConfidence=0;beatPeriod=0;nextBeat=0;step=0;grooveStarted=false;noiseFloor=.006;fluxFloor=.0008;$('bpm').textContent='—';$('confidence').textContent='Жду устойчивый ритм';$('level').textContent='0%';$('meter').style.width='0%';$('testSound').disabled=true;setStatus('Микрофон выключен')}
+function stop(){active=false;if(raf)cancelAnimationFrame(raf);raf=0;if(scheduler){clearInterval(scheduler);scheduler=null}releaseWakeLock();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(source){try{source.disconnect()}catch{}source=null}if(analyser){try{analyser.disconnect()}catch{}analyser=null}if(audio){const a=audio;audio=null;a.close().catch(()=>{})}timeData=freqData=previousSpectrum=null;onsets=[];lastOnset=0;lastGuitarOnset=0;ownDrumWindows=[];bpm=0;bpmConfidence=0;beatPeriod=0;nextBeat=0;step=0;grooveStarted=false;noiseFloor=.006;fluxFloor=.0008;$('bpm').textContent='—';$('confidence').textContent='Жду устойчивый ритм';$('level').textContent='0%';$('meter').style.width='0%';$('testSound').disabled=true;setStatus('Микрофон выключен')}
 function drum(kind,when=audio.currentTime,velocity=1){
  if(!audio||!drumBus)return;
+ // Register the sound emitted by this app so the microphone analyser can reject its acoustic return.
+ const selfDuration=kind==='kick'?.36:kind==='ride'?.19:kind==='hat'?.075:.18;
+ ownDrumWindows.push({start:when-.012,end:when+selfDuration+.105});
  const vol=Math.pow(+$('volume').value/100,.7)*velocity;if(vol<.005)return;
  const g=audio.createGain();g.connect(drumBus);
  if(kind==='hat'||kind==='ride'){
@@ -76,6 +79,10 @@ function estimateTempo(){
  }
 }
 function detectOnset(now,rms){
+ const audioNow=audio.currentTime;
+ // Ignore only the short acoustic tail of our own scheduled drum hits, not the whole beat/bar.
+ while(ownDrumWindows.length&&ownDrumWindows[0].end<audioNow)ownDrumWindows.shift();
+ const selfSound=ownDrumWindows.some(w=>audioNow>=w.start&&audioNow<=w.end);
  analyser.getFloatFrequencyData(freqData);
  let flux=0;for(let i=2;i<freqData.length;i++){
   const db=freqData[i],prev=previousSpectrum[i];
@@ -88,8 +95,8 @@ function detectOnset(now,rms){
  if(flux<fluxFloor*1.5)fluxFloor=fluxFloor*.992+flux*.008;
  const rmsGate=Math.max(.007,noiseFloor*1.65);
  if(rms<noiseFloor*1.5)noiseFloor=noiseFloor*.995+rms*.005;
- if(rms>rmsGate&&flux>threshold&&now-lastOnset>115){
-  lastOnset=now;onsets.push(now);if(onsets.length>18)onsets.shift();estimateTempo();
+ if(!selfSound&&rms>rmsGate&&flux>threshold&&now-lastOnset>115){
+  lastOnset=now;lastGuitarOnset=now;onsets.push(now);if(onsets.length>18)onsets.shift();estimateTempo();
  }
 }
 function tick(){
@@ -99,7 +106,10 @@ function tick(){
  detectOnset(performance.now(),rms);raf=requestAnimationFrame(tick);
 }
 function scheduleGroove(){
- if(!active||!audio||!grooveStarted||!beatPeriod)return;
+ if(!active||!audio)return;
+ // A drummer must not keep itself going: if no guitar attack arrives, stop the groove and wait.
+ if(grooveStarted&&lastGuitarOnset&&performance.now()-lastGuitarOnset>2200){grooveStarted=false;onsets=[];bpm=0;bpmConfidence=0;beatPeriod=0;nextBeat=0;step=0;$('bpm').textContent='—';$('confidence').textContent='Гитара замолчала — жду снова';setStatus('Жду гитару',true);return;}
+ if(!grooveStarted||!beatPeriod)return;
  const now=audio.currentTime,lookAhead=.12,beat=beatPeriod;
  while(nextBeat<now+lookAhead){
   const n=step%16;let kind=null,velocity=1;
