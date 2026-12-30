@@ -1,25 +1,132 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'self' data:; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>Guitar Drummer</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui;background:#10131b;color:#f3f5fb}*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 0,#242b3d,#10131b 65%)}main{width:min(100%,480px);background:#191f2b;border:1px solid #30394b;border-radius:24px;padding:25px;box-shadow:0 20px 70px #0006}h1{font-size:28px;margin:0 0 5px}p{color:#aab4c8;line-height:1.5}.status{display:flex;align-items:center;gap:9px;margin:24px 0 15px;padding:13px;border-radius:13px;background:#111722;color:#c5cee0}.dot{width:10px;height:10px;border-radius:50%;background:#7c8494}.dot.on{background:#45d483;box-shadow:0 0 12px #45d483}.actions{display:flex;gap:10px}button{border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:650;cursor:pointer;flex:1;background:#7c9cff;color:#101522}button.secondary{background:#343d50;color:#eef2fa}button:disabled{opacity:.42}.privacy{font-size:13px;margin:12px 0 22px;color:#9eabc0}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metric{background:#111722;border-radius:14px;padding:17px}.metric small{display:block;color:#929fb5;margin-bottom:6px}.metric strong{font-size:27px;font-variant-numeric:tabular-nums}.meter{height:8px;border-radius:8px;background:#30394b;overflow:hidden;margin-top:15px}.meter span{display:block;height:100%;width:0;background:#7c9cff}label{display:flex;justify-content:space-between;color:#bac4d6;margin-top:22px;font-size:14px}input{width:100%;accent-color:#7c9cff;margin-top:10px}.hint{font-size:12px;color:#8793a8;margin-top:20px}
-</style></head><body><main><h1>Guitar Drummer</h1><p>Виртуальный барабанщик, который слушает твою игру и держит ритм.</p>
+:root{color-scheme:dark;font-family:system-ui;background:#10131b;color:#f3f5fb}*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 0,#242b3d,#10131b 65%)}main{width:min(100%,480px);background:#191f2b;border:1px solid #30394b;border-radius:24px;padding:24px;box-shadow:0 20px 70px #0006}h1{font-size:28px;margin:0 0 5px}p{color:#aab4c8;line-height:1.5}.status{display:flex;align-items:center;gap:9px;margin:22px 0 14px;padding:13px;border-radius:13px;background:#111722;color:#c5cee0}.dot{width:10px;height:10px;border-radius:50%;background:#7c8494}.dot.on{background:#45d483;box-shadow:0 0 12px #45d483}.actions{display:flex;gap:10px}button{border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:650;cursor:pointer;flex:1;background:#7c9cff;color:#101522}button.secondary{background:#343d50;color:#eef2fa}button:disabled{opacity:.42}.privacy,.hint{font-size:12px;color:#929fb5}.privacy{margin:12px 0 20px}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metric{background:#111722;border-radius:14px;padding:16px}.metric small{display:block;color:#929fb5;margin-bottom:6px}.metric strong{font-size:27px;font-variant-numeric:tabular-nums}.meter{height:7px;border-radius:8px;background:#30394b;overflow:hidden;margin-top:14px}.meter span{display:block;height:100%;width:0;background:#7c9cff}label{display:flex;justify-content:space-between;color:#bac4d6;margin-top:21px;font-size:14px}input{width:100%;accent-color:#7c9cff;margin-top:9px}.hint{margin-top:18px}
+</style></head><body><main><h1>Guitar Drummer</h1><p>Барабанщик слушает гитару и старается держать общий музыкальный пульс.</p>
 <div class="status"><span class="dot" id="dot"></span><span id="status" role="status" aria-live="polite">Микрофон выключен</span></div>
 <div class="actions"><button id="start">Включить микрофон</button><button id="stop" class="secondary" disabled>Остановить</button></div>
 <button id="testSound" class="secondary" style="width:100%;margin-top:10px" disabled>Проверить звук ударных</button>
 <div class="privacy">Звук анализируется только на устройстве. Он не записывается, не сохраняется и не отправляется в сеть.</div>
-<div class="metrics"><div class="metric"><small>Темп игры</small><strong><span id="bpm">—</span> <small style="display:inline">BPM</small></strong></div><div class="metric"><small>Входящий сигнал</small><strong id="level">0%</strong><div class="meter"><span id="meter"></span></div></div></div>
+<div class="metrics"><div class="metric"><small>Определённый темп</small><strong><span id="bpm">—</span> <small style="display:inline">BPM</small></strong><small id="confidence">Жду устойчивый ритм</small></div><div class="metric"><small>Входящий сигнал</small><strong id="level">0%</strong><div class="meter"><span id="meter"></span></div></div></div>
 <label for="sensitivity"><span>Чувствительность</span><span id="sensValue">55%</span></label><input id="sensitivity" type="range" min="10" max="95" value="55">
 <label for="volume"><span>Громкость ударных</span><span id="volValue">75%</span></label><input id="volume" type="range" min="0" max="100" value="75">
-<p class="hint">Прототип: определение атак и оценка темпа. Барабанный рисунок пока базовый.</p></main>
+<p class="hint">Сначала сыграй несколько ровных ударов или аккордов. Барабаны начнут сопровождение, когда ритм станет достаточно понятным.</p></main>
 <script>
-(()=>{'use strict';const $=id=>document.getElementById(id);let audio=null,stream=null,source=null,analyser=null,data=null,raf=0,active=false,lastHit=0,intervals=[],noiseFloor=.006,drumBus=null,wakeLock=null,grooveStep=0,nextGrooveAt=0;
-const status=(s,on=false)=>{$('status').textContent=s;$('dot').classList.toggle('on',on);$('start').disabled=on;$('stop').disabled=!on};
-async function releaseWakeLock(){if(wakeLock){const lock=wakeLock;wakeLock=null;try{await lock.release()}catch{}}}
-async function keepScreenOn(){if(!active||document.hidden||!('wakeLock' in navigator)||wakeLock)return;try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}catch{}}
-function stop(){active=false;releaseWakeLock();if(raf)cancelAnimationFrame(raf);raf=0;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(source){try{source.disconnect()}catch{}source=null}if(analyser){try{analyser.disconnect()}catch{}analyser=null}if(audio){const a=audio;audio=null;a.close().catch(()=>{})}data=null;lastHit=0;intervals=[];grooveStep=0;nextGrooveAt=0;$('bpm').textContent='—';$('level').textContent='0%';$('meter').style.width='0%';status('Микрофон выключен');$('testSound').disabled=true}
-function drum(kind){if(!audio||!drumBus)return;const g=audio.createGain(),now=audio.currentTime,vol=Math.pow(+$('volume').value/100,.65);g.connect(drumBus);if(kind==='hat'){const b=audio.createBuffer(1,Math.floor(audio.sampleRate*.045),audio.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=audio.createBufferSource(),f=audio.createBiquadFilter();f.type='bandpass';f.frequency.value=5200;f.Q.value=.7;s.buffer=b;s.connect(f);f.connect(g);g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(.18*vol,now+.003);g.gain.exponentialRampToValueAtTime(.0001,now+.035);s.start();s.stop(now+.05)}else{const o=audio.createOscillator();o.type='sine';o.frequency.setValueAtTime(kind==='kick'?125:190,now);o.frequency.exponentialRampToValueAtTime(kind==='kick'?48:105,now+(kind==='kick'?.13:.08));g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime((kind==='kick'?1.5:1.15)*vol,now+.004);g.gain.exponentialRampToValueAtTime(.0001,now+(kind==='kick'?.18:.11));o.connect(g);o.start();o.stop(now+.2)}}
-function hit(now){if(lastHit){const dt=(now-lastHit)/1000;if(dt>.22&&dt<1.5){intervals.push(dt);if(intervals.length>8)intervals.shift();const s=[...intervals].sort((a,b)=>a-b),bpm=Math.round(60/s[Math.floor(s.length/2)]);if(bpm>=40&&bpm<=220)$('bpm').textContent=bpm}}lastHit=now}
-function tick(){if(!active||!analyser||!data)return;analyser.getByteTimeDomainData(data);let sum=0;for(let i=0;i<data.length;i++){const v=(data[i]-128)/128;sum+=v*v}const rms=Math.sqrt(sum/data.length),pct=Math.min(100,Math.round(rms*350));$('level').textContent=pct+'%';$('meter').style.width=pct+'%';const threshold=Math.max(.012,noiseFloor*(1+(+$('sensitivity').value)/18));if(rms<noiseFloor*1.4)noiseFloor=noiseFloor*.995+rms*.005;const now=performance.now();if(rms>threshold&&now-lastHit>170)hit(now);if(!nextGrooveAt)nextGrooveAt=now+120;const bpm=Number($('bpm').textContent)||90,stepMs=30000/bpm;if(now>=nextGrooveAt){const s=grooveStep%8;if(s===0)drum('kick');else if(s===4)drum('snare');else if(s===2||s===6)drum('hat');grooveStep++;nextGrooveAt+=stepMs;if(now-nextGrooveAt>stepMs*2)nextGrooveAt=now+stepMs}raf=requestAnimationFrame(tick)}
-async function start(){if(active)return;try{if(!navigator.mediaDevices?.getUserMedia)throw Error('NO_API');const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('NO_AUDIO');audio=new C();await audio.resume();drumBus=audio.createGain();const drumComp=audio.createDynamicsCompressor();drumComp.threshold.value=-12;drumComp.knee.value=8;drumComp.ratio.value=12;drumComp.attack.value=.003;drumComp.release.value=.18;drumBus.gain.value=3.2;drumBus.connect(drumComp);drumComp.connect(audio.destination);stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});await audio.resume();source=audio.createMediaStreamSource(stream);analyser=audio.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.15;source.connect(analyser);data=new Uint8Array(analyser.fftSize);active=true;grooveStep=0;nextGrooveAt=performance.now()+120;$('testSound').disabled=false;status('Микрофон активен — экран не будет гаснуть',true);keepScreenOn();raf=requestAnimationFrame(tick)}catch(e){stop();let m='Не удалось включить микрофон.';if(e.message==='NO_API')m='Браузер не предоставляет доступ к микрофону. Открой сайт в Chrome по HTTPS.';else if(e.message==='NO_AUDIO')m='Web Audio не поддерживается.';else if(e.name==='NotAllowedError'||e.name==='SecurityError')m='Браузер запретил доступ. Проверь разрешение микрофона для этого сайта и системный доступ Android.';else if(e.name==='NotFoundError')m='Микрофон не найден.';else if(e.name==='NotReadableError')m='Микрофон занят другим приложением или недоступен системе.';$('status').textContent=m}}
-$('start').addEventListener('click',start);$('stop').addEventListener('click',stop);$('testSound').addEventListener('click',async()=>{if(!audio)return;try{await audio.resume();drum('kick');setTimeout(()=>drum('snare'),220);setTimeout(()=>drum('hat'),440);$('testSound').textContent='Звуковой тест запущен';setTimeout(()=>$('testSound').textContent='Проверить звук ударных',1200)}catch{$('testSound').textContent='Не удалось запустить звук'}});$('sensitivity').addEventListener('input',()=>$('sensValue').textContent=$('sensitivity').value+'%');$('volume').addEventListener('input',()=>$('volValue').textContent=$('volume').value+'%');document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop();else if(!document.hidden&&active)keepScreenOn()});window.addEventListener('pagehide',stop)})();
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+let audio=null,stream=null,source=null,analyser=null,timeData=null,freqData=null,previousSpectrum=null;
+let active=false,raf=0,scheduler=null,wakeLock=null,noiseFloor=.006,fluxFloor=.0008,lastOnset=0;
+let onsets=[],bpm=0,bpmConfidence=0,beatPeriod=0,nextBeat=0,step=0,grooveStarted=false;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function setStatus(message,on=false){$('status').textContent=message;$('dot').classList.toggle('on',on);$('start').disabled=on;$('stop').disabled=!on}
+async function releaseWakeLock(){if(wakeLock){const w=wakeLock;wakeLock=null;try{await w.release()}catch{}}}
+async function keepScreenOn(){if(!active||document.hidden||!('wakeLock'in navigator)||wakeLock)return;try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}catch{}}
+function stop(){active=false;if(raf)cancelAnimationFrame(raf);raf=0;if(scheduler){clearInterval(scheduler);scheduler=null}releaseWakeLock();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}if(source){try{source.disconnect()}catch{}source=null}if(analyser){try{analyser.disconnect()}catch{}analyser=null}if(audio){const a=audio;audio=null;a.close().catch(()=>{})}timeData=freqData=previousSpectrum=null;onsets=[];lastOnset=0;bpm=0;bpmConfidence=0;beatPeriod=0;nextBeat=0;step=0;grooveStarted=false;noiseFloor=.006;fluxFloor=.0008;$('bpm').textContent='—';$('confidence').textContent='Жду устойчивый ритм';$('level').textContent='0%';$('meter').style.width='0%';$('testSound').disabled=true;setStatus('Микрофон выключен')}
+function drum(kind,when=audio.currentTime,velocity=1){
+ if(!audio||!drumBus)return;
+ const vol=Math.pow(+$('volume').value/100,.7)*velocity;if(vol<.005)return;
+ const g=audio.createGain();g.connect(drumBus);
+ if(kind==='hat'||kind==='ride'){
+  const dur=kind==='ride'?.19:.075,b=audio.createBuffer(1,Math.ceil(audio.sampleRate*dur),audio.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<d.length;i++){const fade=Math.exp(-i/(audio.sampleRate*(kind==='ride'?.055:.018)));d[i]=(Math.random()*2-1)*fade}
+  const s=audio.createBufferSource(),hp=audio.createBiquadFilter(),bp=audio.createBiquadFilter();s.buffer=b;hp.type='highpass';hp.frequency.value=kind==='ride'?3600:6500;bp.type='peaking';bp.frequency.value=kind==='ride'?4800:8500;bp.gain.value=-5;s.connect(hp);hp.connect(bp);bp.connect(g);g.gain.setValueAtTime((kind==='ride'?.20:.12)*vol,when);g.gain.setValueAtTime(.0001,when+dur);s.start(when);s.stop(when+dur+.01);return;
+ }
+ if(kind==='kick'){
+  const o=audio.createOscillator(),click=audio.createOscillator(),cg=audio.createGain();o.type='sine';o.frequency.setValueAtTime(115,when);o.frequency.exponentialRampToValueAtTime(43,when+.16);g.gain.setValueAtTime(.0001,when);g.gain.linearRampToValueAtTime(.9*vol,when+.006);g.gain.exponentialRampToValueAtTime(.0001,when+.34);o.connect(g);o.start(when);o.stop(when+.36);
+  click.type='triangle';click.frequency.setValueAtTime(1500,when);click.frequency.exponentialRampToValueAtTime(180,when+.018);cg.gain.setValueAtTime(.22*vol,when);cg.gain.exponentialRampToValueAtTime(.0001,when+.025);click.connect(cg);cg.connect(drumBus);click.start(when);click.stop(when+.03);return;
+ }
+ // Snare: short noise body plus a tuned, low-level shell tone.
+ const b=audio.createBuffer(1,Math.floor(audio.sampleRate*.16),audio.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(audio.sampleRate*.035));
+ const s=audio.createBufferSource(),hp=audio.createBiquadFilter();s.buffer=b;hp.type='highpass';hp.frequency.value=950;s.connect(hp);hp.connect(g);g.gain.setValueAtTime(.0001,when);g.gain.linearRampToValueAtTime(.48*vol,when+.003);g.gain.exponentialRampToValueAtTime(.0001,when+.17);s.start(when);s.stop(when+.18);
+ const o=audio.createOscillator(),og=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(185,when);o.frequency.exponentialRampToValueAtTime(125,when+.07);og.gain.setValueAtTime(.0001,when);og.gain.linearRampToValueAtTime(.18*vol,when+.003);og.gain.exponentialRampToValueAtTime(.0001,when+.09);o.connect(og);og.connect(drumBus);o.start(when);o.stop(when+.1);
+}
+let drumBus=null;
+function estimateTempo(){
+ if(onsets.length<5)return;
+ const intervals=[];for(let i=1;i<onsets.length;i++){const dt=(onsets[i]-onsets[i-1])/1000;if(dt>.18&&dt<2.5)intervals.push(dt)}
+ if(intervals.length<4)return;
+ const candidates=[];
+ for(let candidate=60;candidate<=180;candidate++){
+  const beat=60/candidate;let score=0,total=0;
+  intervals.forEach((dt,i)=>{const weight=.65+.35*(i/(intervals.length-1));let best=0;
+   for(const multiple of [.5,1,1.5,2,2.5,3,4]){const error=Math.abs(dt/beat-multiple);const value=Math.exp(-.5*Math.pow(error/.13,2));if(value>best)best=value}
+   score+=best*weight;total+=weight;
+  });
+  candidates.push({bpm:candidate,score:score/total});
+ }
+ candidates.sort((a,b)=>b.score-a.score);
+ const best=candidates[0],second=candidates.find(x=>Math.abs(x.bpm-best.bpm)>7&&Math.abs(x.bpm-best.bpm)>best.bpm*.22);
+ if(!best)return;
+ const separation=second?clamp((best.score-second.score)/.35,0,1):.5;
+ const confidence=clamp((best.score-.30)/.58,0,1)*(.65+.35*separation);
+ if(confidence<.22)return;
+ const proposed=best.bpm;
+ if(!bpm){bpm=proposed}else{
+  // Ignore abrupt octave flips; follow genuine tempo changes gradually.
+  let target=proposed;if(target>bpm*1.75)target/=2;if(target<bpm*.57)target*=2;
+  bpm+=clamp(target-bpm,-2.2,2.2)*.28;
+ }
+ bpmConfidence=confidence;beatPeriod=60/bpm;
+ $('bpm').textContent=String(Math.round(bpm));
+ $('confidence').textContent=confidence>.68?'Ритм распознан':confidence>.42?'Улавливаю темп':'Пока неуверенно';
+ if(!grooveStarted&&confidence>.40&&onsets.length>=6){
+  // Start on the next beat boundary, not on the guitar transient itself.
+  nextBeat=audio.currentTime+beatPeriod*.85;step=0;grooveStarted=true;
+  setStatus('Ритм найден — играю вместе с тобой',true);
+ }
+}
+function detectOnset(now,rms){
+ analyser.getFloatFrequencyData(freqData);
+ let flux=0;for(let i=2;i<freqData.length;i++){
+  const db=freqData[i],prev=previousSpectrum[i];
+  const mag=db>-100?Math.pow(10,db/20):0,old=prev>-100?Math.pow(10,prev/20):0;
+  if(mag>old)flux+=mag-old;
+  previousSpectrum[i]=db;
+ }
+ flux/=freqData.length;
+ const threshold=Math.max(.00065,fluxFloor*(1.65+(100-(+$('sensitivity').value))*.018));
+ if(flux<fluxFloor*1.5)fluxFloor=fluxFloor*.992+flux*.008;
+ const rmsGate=Math.max(.007,noiseFloor*1.65);
+ if(rms<noiseFloor*1.5)noiseFloor=noiseFloor*.995+rms*.005;
+ if(rms>rmsGate&&flux>threshold&&now-lastOnset>115){
+  lastOnset=now;onsets.push(now);if(onsets.length>18)onsets.shift();estimateTempo();
+ }
+}
+function tick(){
+ if(!active||!analyser)return;
+ analyser.getByteTimeDomainData(timeData);let sum=0;for(let i=0;i<timeData.length;i++){const v=(timeData[i]-128)/128;sum+=v*v}
+ const rms=Math.sqrt(sum/timeData.length),pct=Math.min(100,Math.round(rms*360));$('level').textContent=pct+'%';$('meter').style.width=pct+'%';
+ detectOnset(performance.now(),rms);raf=requestAnimationFrame(tick);
+}
+function scheduleGroove(){
+ if(!active||!audio||!grooveStarted||!beatPeriod)return;
+ const now=audio.currentTime,lookAhead=.12,beat=beatPeriod;
+ while(nextBeat<now+lookAhead){
+  const n=step%16;let kind=null,velocity=1;
+  // Simple 4/4 rock/pop foundation. Eighth-note hats, backbeat on 2 and 4.
+  if(n===0||n===8){kind='kick';velocity=n===0?1:.82}
+  else if(n===4||n===12){kind='snare';velocity=n===4?1:.92}
+  else if(n%2===0){kind='hat';velocity=(n===2||n===6||n===10||n===14)?.62:.42}
+  if(kind)drum(kind,nextBeat,velocity);
+  step++;nextBeat+=beat/4;
+ }
+}
+async function start(){
+ if(active)return;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw Error('NO_API');
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('NO_AUDIO');
+  audio=new C();await audio.resume();
+  drumBus=audio.createGain();const comp=audio.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=10;comp.ratio.value=8;comp.attack.value=.004;comp.release.value=.2;drumBus.gain.value=1.35;drumBus.connect(comp);comp.connect(audio.destination);
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1},video:false});
+  await audio.resume();source=audio.createMediaStreamSource(stream);analyser=audio.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0;source.connect(analyser);
+  timeData=new Uint8Array(analyser.fftSize);freqData=new Float32Array(analyser.frequencyBinCount);previousSpectrum=new Float32Array(analyser.frequencyBinCount);previousSpectrum.fill(-120);
+  active=true;setStatus('Слушаю гитару — сыграй ровный рисунок',true);$('testSound').disabled=false;keepScreenOn();raf=requestAnimationFrame(tick);scheduler=setInterval(scheduleGroove,25);
+ }catch(e){stop();let m='Не удалось включить микрофон.';if(e.message==='NO_API')m='Браузер не предоставляет доступ к микрофону. Открой сайт в Chrome по HTTPS.';else if(e.message==='NO_AUDIO')m='Web Audio не поддерживается.';else if(e.name==='NotAllowedError'||e.name==='SecurityError')m='Браузер запретил доступ. Проверь разрешение микрофона и системный доступ Android.';else if(e.name==='NotFoundError')m='Микрофон не найден.';else if(e.name==='NotReadableError')m='Микрофон занят другим приложением или недоступен системе.';$('status').textContent=m}
+}
+$('start').addEventListener('click',start);$('stop').addEventListener('click',stop);
+$('testSound').addEventListener('click',async()=>{if(!audio)return;try{await audio.resume();const t=audio.currentTime+.04;drum('kick',t);drum('hat',t+.25,.6);drum('snare',t+.5);drum('hat',t+.75,.6);$('testSound').textContent='Звучит тестовый рисунок';setTimeout(()=>$('testSound').textContent='Проверить звук ударных',1200)}catch{}});
+$('sensitivity').addEventListener('input',()=>$('sensValue').textContent=$('sensitivity').value+'%');$('volume').addEventListener('input',()=>$('volValue').textContent=$('volume').value+'%');
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop();else if(!document.hidden&&active)keepScreenOn()});window.addEventListener('pagehide',stop);
+})();
 </script></body></html>
